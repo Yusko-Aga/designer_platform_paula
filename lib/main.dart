@@ -4,7 +4,10 @@ import 'artist_profile_page.dart';
 import 'main_header.dart';
 import 'dart:async';
 import 'package:flutter/gestures.dart';
-
+import 'auth_state.dart';
+import 'login_page.dart';
+import 'register_page.dart';
+import 'artist_registration_page.dart';
 
 void main() {
   runApp(const DesignerPlatformApp());
@@ -39,13 +42,32 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   String search = '';
-  String selectedTag = 'All';
+  String selectedTag = 'Svi';
 
-  List<String> get allTags {
-    final tags = artists.expand((a) => a.tags).toSet().toList();
-    return ['All', ...tags];
+  final ScrollController scrollController = ScrollController();
+  final GlobalKey howItWorksKey = GlobalKey();
+
+  void refreshAuthState() {
+    setState(() {});
   }
 
+
+  void scrollToHowItWorks() {
+    scrollController.animateTo(
+      scrollController.position.maxScrollExtent,
+      duration: const Duration(milliseconds: 800),
+      curve: Curves.easeInOutCubic,
+    );
+  }
+  @override
+  void dispose() {
+    scrollController.dispose();
+    super.dispose();
+  }
+  List<String> get allTags {
+    final tags = artists.expand((a) => a.tags).toSet().toList();
+    return ['Svi', ...tags];
+  }
   List<Artist> get filteredArtists {
     return artists.where((artist) {
       final matchesSearch =
@@ -56,7 +78,7 @@ class _HomeScreenState extends State<HomeScreen> {
               );
 
       final matchesTag =
-          selectedTag == 'All' || artist.tags.contains(selectedTag);
+          selectedTag == 'Svi' || artist.tags.contains(selectedTag);
 
       return matchesSearch && matchesTag;
     }).toList();
@@ -71,7 +93,10 @@ class _HomeScreenState extends State<HomeScreen> {
     final mobile = isMobile(context);
 
     return Scaffold(
-      endDrawer: const RightMenuDrawer(),
+      endDrawer: RightMenuDrawer(
+        onInfoPressed: scrollToHowItWorks,
+        onAuthChanged: refreshAuthState,
+      ),
       body: Stack(
         children: [
           Positioned(
@@ -101,6 +126,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 return ScrollConfiguration(
                   behavior: const SmoothScrollBehavior(),
                   child: ListView(
+                    controller: scrollController,
                     physics: const BouncingScrollPhysics(),
                     children: [
                       MainHeader(
@@ -108,6 +134,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         onOpenDrawer: () {
                           Scaffold.of(context).openEndDrawer();
                         },
+                        onHowItWorksPressed: scrollToHowItWorks,
                       ),
                       HeroSection(mobile: mobile),
                       SearchAndFilters(
@@ -120,10 +147,23 @@ class _HomeScreenState extends State<HomeScreen> {
                           setState(() => selectedTag = tag);
                         },
                       ),
-                      ArtistGrid(
-                        artists: filteredArtists,
+                      SectionTitle(
+                        title: 'Istaknuti autori',
+                        description:
+                            'Pregledaj odabrane autore i pronađi stil koji odgovara tvojem projektu.',
                         mobile: mobile,
                       ),
+
+                      ArtistGrid(
+                        artists: filteredArtists.take(16).toList(),
+                        mobile: mobile,
+                      ),
+
+                      ShowAllArtistsButton(mobile: mobile),
+                      HowItWorksSection(
+                        mobile: mobile,
+                      ),
+
                       const Footer(),
                     ],
                   ),
@@ -476,6 +516,355 @@ class ArtistGrid extends StatelessWidget {
   }
 }
 
+
+class SectionTitle extends StatelessWidget {
+  final String title;
+  final String description;
+  final bool mobile;
+
+  const SectionTitle({
+    super.key,
+    required this.title,
+    required this.description,
+    required this.mobile,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        mobile ? 20 : 60,
+        35,
+        mobile ? 20 : 60,
+        10,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: mobile ? 30 : 40,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 10),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: Text(
+              description,
+              style: const TextStyle(
+                fontSize: 17,
+                height: 1.5,
+                color: Color(0xFF4B5563),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class ShowAllArtistsButton extends StatelessWidget {
+  final bool mobile;
+
+  const ShowAllArtistsButton({
+    super.key,
+    required this.mobile,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        mobile ? 20 : 60,
+        5,
+        mobile ? 20 : 60,
+        50,
+      ),
+      child: Center(
+        child: ElevatedButton.icon(
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const AllArtistsPage(),
+              ),
+            );
+          },
+          icon: const Icon(Icons.grid_view_rounded),
+          label: const Text('Prikaži sve autore'),
+          style: ElevatedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 28,
+              vertical: 18,
+            ),
+            textStyle: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class HowItWorksSection extends StatelessWidget {
+  final bool mobile;
+
+  const HowItWorksSection({
+    super.key,
+    required this.mobile,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final steps = [
+      {
+        'icon': Icons.search_rounded,
+        'title': 'Pronađi autora',
+        'text':
+            'Pretraži autore prema stilu, kategoriji, usluzi ili vrsti projekta koji ti treba.',
+      },
+      {
+        'icon': Icons.person_search_rounded,
+        'title': 'Pregledaj profil',
+        'text':
+            'Otvori profil autora, pogledaj opis, cijene, vještine i primjere radova.',
+      },
+      {
+        'icon': Icons.mail_outline_rounded,
+        'title': 'Kontaktiraj autora',
+        'text':
+            'Kada pronađeš autora koji ti odgovara, pošalji upit i dogovori detalje projekta.',
+      },
+    ];
+
+    return Container(
+      margin: EdgeInsets.fromLTRB(
+        mobile ? 20 : 60,
+        20,
+        mobile ? 20 : 60,
+        40,
+      ),
+      padding: EdgeInsets.all(mobile ? 24 : 40),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(32),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 24,
+            offset: const Offset(0, 12),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Kako funkcionira?',
+            style: TextStyle(
+              fontSize: mobile ? 30 : 40,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'Platforma pomaže posjetiteljima da jednostavno pronađu autore, a autorima daje prostor za predstavljanje radova, stila i usluga.',
+            style: TextStyle(
+              fontSize: 17,
+              height: 1.5,
+              color: Color(0xFF4B5563),
+            ),
+          ),
+          const SizedBox(height: 30),
+          mobile
+              ? Column(
+                  children: steps.map((step) {
+                    return HowItWorksCard(
+                      icon: step['icon'] as IconData,
+                      title: step['title'] as String,
+                      text: step['text'] as String,
+                    );
+                  }).toList(),
+                )
+              : Row(
+                  children: steps.map((step) {
+                    return Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(right: 16),
+                        child: HowItWorksCard(
+                          icon: step['icon'] as IconData,
+                          title: step['title'] as String,
+                          text: step['text'] as String,
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+        ],
+      ),
+    );
+  }
+}
+
+class HowItWorksCard extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String text;
+
+  const HowItWorksCard({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.text,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF7F4EF),
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CircleAvatar(
+            backgroundColor: const Color(0xFF7C3AED),
+            child: Icon(icon, color: Colors.white),
+          ),
+          const SizedBox(height: 18),
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            text,
+            style: const TextStyle(
+              height: 1.45,
+              color: Color(0xFF4B5563),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class AllArtistsPage extends StatefulWidget {
+  const AllArtistsPage({super.key});
+
+  @override
+  State<AllArtistsPage> createState() => _AllArtistsPageState();
+}
+
+class _AllArtistsPageState extends State<AllArtistsPage> {
+  String search = '';
+  String selectedTag = 'Svi';
+
+  List<String> get allTags {
+    final tags = artists.expand((a) => a.tags).toSet().toList();
+    return ['Svi', ...tags];
+  }
+
+  List<Artist> get filteredArtists {
+    return artists.where((artist) {
+      final query = search.toLowerCase();
+
+      final matchesSearch =
+          artist.name.toLowerCase().contains(query) ||
+          artist.role.toLowerCase().contains(query) ||
+          artist.bio.toLowerCase().contains(query) ||
+          artist.tags.any((tag) => tag.toLowerCase().contains(query));
+
+      final matchesTag =
+          selectedTag == 'Svi' || artist.tags.contains(selectedTag);
+
+      return matchesSearch && matchesTag;
+    }).toList();
+  }
+
+  bool isMobile(BuildContext context) {
+    return MediaQuery.of(context).size.width < 750;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mobile = isMobile(context);
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFF7F4EF),
+      appBar: AppBar(
+        title: const Text('Svi autori'),
+        backgroundColor: Colors.white,
+        foregroundColor: Colors.black,
+        elevation: 0,
+      ),
+      body: ListView(
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              mobile ? 20 : 60,
+              35,
+              mobile ? 20 : 60,
+              10,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Pretraži sve autore',
+                  style: TextStyle(
+                    fontSize: mobile ? 32 : 44,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                const Text(
+                  'Ovdje možeš pregledati sve autore na platformi i filtrirati ih prema području rada.',
+                  style: TextStyle(
+                    fontSize: 17,
+                    height: 1.5,
+                    color: Color(0xFF4B5563),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          SearchAndFilters(
+            tags: allTags,
+            selectedTag: selectedTag,
+            onSearchChanged: (value) {
+              setState(() => search = value);
+            },
+            onTagSelected: (tag) {
+              setState(() => selectedTag = tag);
+            },
+          ),
+
+          ArtistGrid(
+            artists: filteredArtists,
+            mobile: mobile,
+          ),
+
+          const SizedBox(height: 40),
+        ],
+      ),
+    );
+  }
+}
+
 class ArtistCard extends StatelessWidget {
   final Artist artist;
 
@@ -698,7 +1087,7 @@ class ArtistProfileDialog extends StatelessWidget {
                       const SizedBox(height: 24),
 
                       const Text(
-                        'Pregked portfolia',
+                        'Pregled portfolia',
                         style: TextStyle(fontWeight: FontWeight.w900),
                       ),
                       const SizedBox(height: 12),
@@ -761,7 +1150,30 @@ class ArtistProfileDialog extends StatelessWidget {
   }
 }
 class RightMenuDrawer extends StatelessWidget {
-  const RightMenuDrawer({super.key});
+  final VoidCallback onInfoPressed;
+  final VoidCallback onAuthChanged;
+
+  const RightMenuDrawer({
+    super.key,
+    required this.onInfoPressed,
+    required this.onAuthChanged,
+  });
+
+  Future<void> openPage(
+    BuildContext context,
+    Widget page,
+  ) async {
+    Navigator.pop(context);
+
+    final changed = await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => page),
+    );
+
+    if (changed == true) {
+      onAuthChanged();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -772,41 +1184,130 @@ class RightMenuDrawer extends StatelessWidget {
           padding: const EdgeInsets.all(24),
           child: ListView(
             children: [
-              const Text(
-                'Izbornik',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w900,
-                ),
+              Row(
+                children: [
+                  const Text(
+                    'Izbornik',
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const Spacer(),
+                  if (AuthState.isLoggedIn)
+                    CircleAvatar(
+                      backgroundColor: const Color(0xFF7C3AED),
+                      child: Text(
+                        AuthState.username!.substring(0, 1).toUpperCase(),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                ],
               ),
+
               const SizedBox(height: 30),
-              DrawerButtonItem(
-                icon: Icons.login_rounded,
-                title: 'Prijava',
-                subtitle: 'Prijava autora ili administratora',
-                onTap: () {},
-              ),
-              DrawerButtonItem(
-                icon: Icons.person_add_alt_1_rounded,
-                title: 'Registracija',
-                subtitle: 'Izrada korisničkog računa',
-                onTap: () {},
-              ),
-              DrawerButtonItem(
-                icon: Icons.brush_rounded,
-                title: 'Registracija autora',
-                subtitle: 'Prijavi se kao autor',
-                onTap: () {},
-              ),
+
+              if (!AuthState.isLoggedIn) ...[
+                DrawerButtonItem(
+                  icon: Icons.login_rounded,
+                  title: 'Prijava',
+                  subtitle: 'Demo prijava: admin / admin',
+                  onTap: () {
+                    openPage(context, const LoginPage());
+                  },
+                ),
+                DrawerButtonItem(
+                  icon: Icons.person_add_alt_1_rounded,
+                  title: 'Registracija',
+                  subtitle: 'Izrada korisničkog računa',
+                  onTap: () {
+                    openPage(context, const RegisterPage());
+                  },
+                ),
+                DrawerButtonItem(
+                  icon: Icons.brush_rounded,
+                  title: 'Registracija autora',
+                  subtitle: 'Prvo izradi račun, zatim ispuni profil autora',
+                  onTap: () {
+                    openPage(
+                      context,
+                      const RegisterPage(
+                        goToArtistAfterRegister: true,
+                      ),
+                    );
+                  },
+                ),
+              ] else ...[
+                Text(
+                  'Prijavljen kao ${AuthState.username}',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 18),
+
+                if (AuthState.isAdmin)
+                  DrawerButtonItem(
+                    icon: Icons.brush_rounded,
+                    title: 'Postani autor',
+                    subtitle: 'Ispuni profil autora',
+                    onTap: () {
+                      openPage(context, const ArtistRegistrationPage());
+                    },
+                  ),
+
+                DrawerButtonItem(
+                  icon: Icons.chat_bubble_outline_rounded,
+                  title: 'Poruke',
+                  subtitle: 'Pregled upita i razgovora',
+                  onTap: () {},
+                ),
+
+                DrawerButtonItem(
+                  icon: Icons.push_pin_outlined,
+                  title: 'Spremljeno',
+                  subtitle: 'Autori i radovi koje si spremio',
+                  onTap: () {},
+                ),
+
+                if (AuthState.isAdmin)
+                  DrawerButtonItem(
+                    icon: Icons.admin_panel_settings_outlined,
+                    title: 'Admin dio',
+                    subtitle: 'Privremeni mockup za admin račun',
+                    onTap: () {},
+                  ),
+
+                DrawerButtonItem(
+                  icon: Icons.logout_rounded,
+                  title: 'Odjava',
+                  subtitle: 'Odjavi se s računa',
+                  onTap: () {
+                    AuthState.logout();
+                    Navigator.pop(context);
+                    onAuthChanged();
+                  },
+                ),
+              ],
+
               DrawerButtonItem(
                 icon: Icons.info_outline_rounded,
                 title: 'Informacije',
                 subtitle: 'O platformi',
-                onTap: () {},
+                onTap: () {
+                  Navigator.pop(context);
+                  Future.delayed(
+                    const Duration(milliseconds: 250),
+                    onInfoPressed,
+                  );
+                },
               ),
+
               const SizedBox(height: 30),
               const Divider(),
               const SizedBox(height: 20),
+
               const Text(
                 'Demo verzija',
                 style: TextStyle(fontWeight: FontWeight.bold),
@@ -822,6 +1323,7 @@ class RightMenuDrawer extends StatelessWidget {
     );
   }
 }
+
 
 class DrawerButtonItem extends StatelessWidget {
   final IconData icon;

@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
+import 'auth_state.dart';
 
 class MainHeader extends StatelessWidget {
   final bool mobile;
   final VoidCallback onOpenDrawer;
+  final VoidCallback onHowItWorksPressed;
 
   const MainHeader({
     super.key,
     required this.mobile,
     required this.onOpenDrawer,
+    required this.onHowItWorksPressed,
   });
 
   @override
@@ -30,7 +33,23 @@ class MainHeader extends StatelessWidget {
           if (!mobile) ...[
             TextButton(onPressed: () {}, child: const Text('Autori')),
             TextButton(onPressed: () {}, child: const Text('Kategorije')),
-            TextButton(onPressed: () {}, child: const Text('Kako funkcionira')),
+            TextButton(
+              onPressed: onHowItWorksPressed,
+              child: const Text('Kako funkcionira'),
+            ),
+          ],
+          if (AuthState.isLoggedIn) ...[
+            const SizedBox(width: 12),
+            CircleAvatar(
+              backgroundColor: const Color(0xFF7C3AED),
+              child: Text(
+                AuthState.username!.substring(0, 1).toUpperCase(),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
           ],
           IconButton(
             onPressed: onOpenDrawer,
