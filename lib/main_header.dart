@@ -22,15 +22,16 @@ class MainHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Text(
-            'Designer Platform',
+          const Expanded(child: Text(
+            'Platforma autora',
             style: TextStyle(
-              fontSize: 26,
+              fontSize: 22,
               fontWeight: FontWeight.w900,
             ),
           ),
-          const Spacer(),
-          if (!mobile) ...[
+
+          ),
+          if (!mobile && MediaQuery.of(context).size.width >= 1000) ...[
             TextButton(onPressed: () {}, child: const Text('Autori')),
             TextButton(onPressed: () {}, child: const Text('Kategorije')),
             TextButton(

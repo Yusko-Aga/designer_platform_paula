@@ -21,7 +21,7 @@ class ArtistRegistrationPage extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           const Text(
-            'Ispuni osnovne podatke o sebi, svojem radu i uslugama. Ovo je trenutno mockup forma.',
+            'Ispuni osnovne podatke o sebi, svojem radu i uslugama. Ovo je trenutačno ogledni obrazac.',
             style: TextStyle(fontSize: 18, height: 1.5),
           ),
           const SizedBox(height: 30),

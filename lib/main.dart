@@ -19,10 +19,23 @@ class DesignerPlatformApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Designer Platform Paula',
+      title: 'Platforma autora',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         fontFamily: 'Arial',
+        textTheme: const TextTheme(
+          bodyMedium: TextStyle(color: Color(0xFF334155), height: 1.45),
+          bodySmall: TextStyle(color: Color(0xFF64748B), height: 1.4),
+        ),
+        elevatedButtonTheme: ElevatedButtonThemeData(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF7C3AED),
+            foregroundColor: Colors.white,
+            elevation: 0,
+            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          ),
+        ),
         scaffoldBackgroundColor: const Color(0xFFF7F4EF),
         colorScheme: ColorScheme.fromSeed(
           seedColor: const Color(0xFF7C3AED),
@@ -207,7 +220,7 @@ final List<HeroSlideData> slides = const [
     accentColor: Color(0xFFF97316),
   ),
   HeroSlideData(
-    smallLabel: 'Dizajn • Ilustracija • Brending',
+    smallLabel: 'Dizajn • Ilustracija • Vizualni identitet',
     title: 'Otkrij autore za svoj sljedeći projekt.',
     description:
         'Pregledaj profile, stilove, usluge i cijene autora na jednom mjestu.',
@@ -372,8 +385,8 @@ class HeroText extends StatelessWidget {
         const SizedBox(height: 20),
         Text(
           slide.title,
-          style: const TextStyle(
-            fontSize: 46,
+          style: TextStyle(
+            fontSize: MediaQuery.of(context).size.width < 750 ? 34 : 46,
             height: 1.05,
             fontWeight: FontWeight.w900,
           ),
@@ -451,7 +464,7 @@ class SearchAndFilters extends StatelessWidget {
           TextField(
             onChanged: onSearchChanged,
             decoration: InputDecoration(
-              hintText: 'Pretraži autore, ilustratore, logotipe, UI/UX...',
+              hintText: 'Pretraži autore, usluge ili stilove...',
               prefixIcon: const Icon(Icons.search),
               filled: true,
               fillColor: Colors.white,
@@ -471,6 +484,13 @@ class SearchAndFilters extends StatelessWidget {
               return ChoiceChip(
                 label: Text(tag),
                 selected: selected,
+                selectedColor: const Color(0xFFEDE9FE),
+                backgroundColor: Colors.white,
+                side: BorderSide(color: selected ? const Color(0xFFC4B5FD) : const Color(0xFFE2E8F0)),
+                labelStyle: TextStyle(
+                  color: selected ? const Color(0xFF6D28D9) : const Color(0xFF475569),
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                ),
                 onSelected: (_) => onTagSelected(tag),
               );
             }).toList(),
@@ -484,38 +504,37 @@ class SearchAndFilters extends StatelessWidget {
 class ArtistGrid extends StatelessWidget {
   final List<Artist> artists;
   final bool mobile;
-
-  const ArtistGrid({
-    super.key,
-    required this.artists,
-    required this.mobile,
-  });
+  const ArtistGrid({super.key, required this.artists, required this.mobile});
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: mobile ? 20 : 60,
-        vertical: 24,
-      ),
-      child: GridView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        itemCount: artists.length,
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: mobile ? 1 : 4,
-          crossAxisSpacing: 22,
-          mainAxisSpacing: 22,
-          childAspectRatio: mobile ? 1.25 : 0.8,
-        ),
-        itemBuilder: (context, index) {
-          return ArtistCard(artist: artists[index]);
-        },
-      ),
+      padding: EdgeInsets.symmetric(horizontal: mobile ? 20 : 60, vertical: 24),
+      child: LayoutBuilder(builder: (context, constraints) {
+        if (artists.isEmpty) {
+          return Container(
+            padding: const EdgeInsets.all(32),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
+            child: const Column(children: [
+              Icon(Icons.search_off_rounded, size: 36, color: Color(0xFF7C3AED)),
+              SizedBox(height: 12),
+              Text('Nema pronađenih autora.', style: TextStyle(fontWeight: FontWeight.bold)),
+              SizedBox(height: 6),
+              Text('Pokušaj s drugim pojmom ili odaberi kategoriju „Svi”.', textAlign: TextAlign.center),
+            ]),
+          );
+        }
+        final columns = constraints.maxWidth >= 1120 ? 4 : constraints.maxWidth >= 820 ? 3 : constraints.maxWidth >= 540 ? 2 : 1;
+        final width = (constraints.maxWidth - (columns - 1) * 22) / columns;
+        return Wrap(
+          spacing: 22,
+          runSpacing: 22,
+          children: artists.map((artist) => SizedBox(width: width, child: ArtistCard(artist: artist))).toList(),
+        );
+      }),
     );
   }
 }
-
 
 class SectionTitle extends StatelessWidget {
   final String title;
@@ -865,112 +884,97 @@ class _AllArtistsPageState extends State<AllArtistsPage> {
   }
 }
 
-class ArtistCard extends StatelessWidget {
+class ArtistCard extends StatefulWidget {
   final Artist artist;
-
   const ArtistCard({super.key, required this.artist});
 
   @override
+  State<ArtistCard> createState() => _ArtistCardState();
+}
+
+class _ArtistCardState extends State<ArtistCard> {
+  bool highlighted = false;
+
+  @override
   Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(26),
-      onTap: () {
-        showDialog(
-          context: context,
-          builder: (_) => ArtistProfileDialog(artist: artist),
-        );
-      },
-      child: Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(26),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.06),
-              blurRadius: 18,
-              offset: const Offset(0, 8),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Stack(
-              clipBehavior: Clip.none,
+    final artist = widget.artist;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: highlighted ? const Color(0xFFC4B5FD) : const Color(0xFFE7E5E4)),
+        boxShadow: [BoxShadow(
+          color: const Color(0xFF4C1D95).withOpacity(highlighted ? 0.10 : 0.03),
+          blurRadius: highlighted ? 24 : 12,
+          offset: const Offset(0, 6),
+        )],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(24),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onHover: (value) => setState(() => highlighted = value),
+          onFocusChange: (value) => setState(() => highlighted = value),
+          onTap: () => showDialog(context: context, builder: (_) => ArtistProfileDialog(artist: artist)),
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  height: 95,
+                  height: 110,
+                  width: double.infinity,
                   decoration: BoxDecoration(
-                    color: artist.color,
-                    borderRadius: BorderRadius.circular(22),
-                  ),
-                  child: const Center(
-                    child: Icon(
-                      Icons.auto_awesome_rounded,
-                      size: 42,
-                      color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [artist.color.withOpacity(0.18), artist.color.withOpacity(0.42)],
                     ),
                   ),
-                ),
-                Positioned(
-                  left: 14,
-                  bottom: -32,
-                  child: CircleAvatar(
-                    radius: 36,
+                  child: Center(child: CircleAvatar(
+                    radius: 30,
                     backgroundColor: Colors.white,
-                    child: CircleAvatar(
-                      radius: 31,
-                      backgroundColor: artist.color,
-                      child: Text(
-                        artist.name.substring(0, 1),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 28,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                    ),
-                  ),
+                    child: Text(artist.name.substring(0, 1), style: const TextStyle(
+                      color: Color(0xFF1E293B), fontSize: 26, fontWeight: FontWeight.w800,
+                    )),
+                  )),
                 ),
+                const SizedBox(height: 18),
+                Text(artist.name, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: Color(0xFF1E293B))),
+                const SizedBox(height: 4),
+                Text(artist.role, style: const TextStyle(fontSize: 13, color: Color(0xFF6D28D9), fontWeight: FontWeight.w600)),
+                const SizedBox(height: 12),
+                Text(artist.specialty, style: const TextStyle(fontWeight: FontWeight.w600)),
+                const SizedBox(height: 8),
+                Text(artist.bio, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: Color(0xFF64748B))),
+                const SizedBox(height: 16),
+                Wrap(spacing: 6, runSpacing: 6, children: artist.tags.take(2).map((tag) => Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(color: const Color(0xFFF5F3FF), borderRadius: BorderRadius.circular(8)),
+                  child: Text(tag, style: const TextStyle(fontSize: 11, color: Color(0xFF6D28D9))),
+                )).toList()),
+                const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Divider(height: 1, color: Color(0xFFF1F0F4))),
+                Row(children: [
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('Cijena usluge', style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                    Text(artist.price, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Color(0xFF1E293B))),
+                  ])),
+                  const Text('Pogledaj', style: TextStyle(color: Color(0xFF6D28D9), fontWeight: FontWeight.w700)),
+                  const SizedBox(width: 4),
+                  const Icon(Icons.arrow_forward_rounded, size: 18, color: Color(0xFF6D28D9)),
+                ]),
               ],
             ),
-            const SizedBox(height: 42),
-            Text(
-              artist.name,
-              style: const TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-            Text(
-              artist.role,
-              style: const TextStyle(color: Color(0xFF6B7280)),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              artist.specialty,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              artist.bio,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const Spacer(),
-            Text(
-              artist.price,
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
 }
+
 class ArtistProfileDialog extends StatelessWidget {
   final Artist artist;
 
@@ -989,6 +993,7 @@ class ArtistProfileDialog extends StatelessWidget {
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(28),
+            child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -1145,6 +1150,7 @@ class ArtistProfileDialog extends StatelessWidget {
             ),
           ),
         ),
+        ),
       ),
     );
   }
@@ -1275,7 +1281,7 @@ class RightMenuDrawer extends StatelessWidget {
                   DrawerButtonItem(
                     icon: Icons.admin_panel_settings_outlined,
                     title: 'Admin dio',
-                    subtitle: 'Privremeni mockup za admin račun',
+                    subtitle: 'Privremeni prikaz za administratorski račun',
                     onTap: () {},
                   ),
 
